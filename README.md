@@ -22,7 +22,7 @@ The result: a phone that buzzes with a fresh, AI-written cricket update exactly 
 ![Workflow canvas](screenshots/workflow-canvas.png)
 
 **Live Telegram output:**
-![Telegram message](screenshots/telegram-example.png)
+![Telegram message](screenshots/telegram-example.jpeg)
 ---
 
 ## Architecture
