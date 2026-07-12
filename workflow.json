@@ -1,0 +1,338 @@
+{
+  "name": "Cricket Live Insight Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c8dc23e0-7e8c-47b6-bdcd-96561c2abb85",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.cricapi.com/v1/currentMatches ",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "4eb07794-407f-4202-8c1d-bb8d21bfbc06"
+            },
+            {
+              "name": "offset",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "bf139aa9-a699-473b-837f-30407dea73f6",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d936678e-b8d0-4e35-9da6-2af59af85025",
+              "leftValue": "={{ $json.matchEnded }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "50205df8-d9da-4d39-93ed-31cf759ed283",
+              "leftValue": "={{ $json.matchStarted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "3dd209de-1f26-40d7-b922-b59e8280fbe3",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "8bd59204-147c-481d-8848-3f2bddac60b5",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization ",
+              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an energetic cricket commentator. Write ONE short, punchy insight (max 2 sentences) about this match update. Be exciting and specific with numbers. No hashtags, no emojis.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Match: {{ $json.name }}\\nStatus: {{ $json.status }}\\nTeams: {{ $json.teams[0] }} vs {{ $json.teams[1] }}\\nVenue: {{ $json.venue }}\"\n    }\n  ],\n  \"temperature\": 0.8,\n  \"max_tokens\": 100\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -20
+      ],
+      "id": "50786e95-0694-4bab-b9ab-c80b8fc67c21",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8eb069b-8aa6-4bb4-8328-59e002de7bfa",
+              "name": "insight",
+              "value": "={{ $json.choices[0].message.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        0
+      ],
+      "id": "bc50292d-f90c-4df5-8cc7-04c976f75450",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "chatId": "626590837",
+        "text": "={{ $json.insight }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "b2a4f495-1fe4-4ee5-9649-ccedc9577a18",
+      "name": "Telegram",
+      "webhookId": "a0dd7e08-7704-4402-ab0f-b4c62edefbdf",
+      "credentials": {
+        "telegramApi": {
+          "id": "BtVbSKLyyYYbkgeZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst currentStatus = $input.item.json.status;\nconst matchId = $input.item.json.id;\n\nconst lastStatus = staticData[matchId];\n\nconst hasChanged = lastStatus !== currentStatus;\n\n// Update stored status for next run\nstaticData[matchId] = currentStatus;\n\nreturn {\n  json: {\n    ...$input.item.json,\n    hasChanged: hasChanged,\n    previousStatus: lastStatus || 'none (first run)'\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "d4d6371e-ccb1-4eaa-91a1-0ab653c65f23",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5c1b219d-bcc4-482a-ab10-128c8998540b",
+              "leftValue": "={{ $json.hasChanged }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "02f79121-ae18-4e35-b5ab-93698b35afc2",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4051fa35-1ae7-4230-b578-166f4d6766ea",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9d358db2b1edfd77c81316d26255e00ff9c664d5997fe423c08d768553b79212"
+  },
+  "id": "zxbBAW7k1Bzw1kr6",
+  "tags": []
+}
