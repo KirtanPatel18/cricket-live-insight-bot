@@ -16,6 +16,13 @@ Built as a hands-on demonstration of agentic workflow automation (monitor → de
 
 The result: a phone that buzzes with a fresh, AI-written cricket update exactly when something in a live match actually changes — fully autonomous.
 
+## Screenshots
+
+**n8n workflow canvas:**
+![Workflow canvas](screenshots/workflow-canvas.png)
+
+**Live Telegram output:**
+![Telegram message](screenshots/telegram-example.png)
 ---
 
 ## Architecture
